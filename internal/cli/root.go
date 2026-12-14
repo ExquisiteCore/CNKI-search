@@ -8,9 +8,11 @@ import (
 
 // GlobalFlags are the flags shared by every subcommand.
 type GlobalFlags struct {
-	Timeout   time.Duration
-	Format    string
-	UserAgent string
+	Timeout      time.Duration
+	Format       string
+	UserAgent    string
+	CookieFile   string
+	CookieHeader string
 }
 
 var globals GlobalFlags
@@ -30,6 +32,8 @@ func NewRoot(version string) *cobra.Command {
 	pf.DurationVar(&globals.Timeout, "timeout", 90*time.Second, "单次命令整体超时")
 	pf.StringVar(&globals.Format, "format", "json", "输出格式：json|table|citation|markdown")
 	pf.StringVar(&globals.UserAgent, "user-agent", "", "HTTP User-Agent（默认模拟 Chrome）")
+	pf.StringVar(&globals.CookieFile, "cookie-file", "", "浏览器导出的 CNKI cookie 文件（JSON 或 Netscape cookies.txt；也可用 CNKI_COOKIE_FILE）")
+	pf.StringVar(&globals.CookieHeader, "cookie", "", "原始 Cookie 请求头，例如 'name=value; name2=value2'（也可用 CNKI_COOKIE）")
 
 	cmd.AddCommand(
 		newSearchCmd(),

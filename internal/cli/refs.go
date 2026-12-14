@@ -19,7 +19,10 @@ func newRefsCmd() *cobra.Command {
 			ctx, cancel := context.WithTimeout(cmd.Context(), globals.Timeout)
 			defer cancel()
 
-			client := cnki.NewClient(cnki.ClientOptions{UserAgent: globals.UserAgent})
+			client, err := newClient()
+			if err != nil {
+				return withCode(err, 4)
+			}
 			refs, err := client.References(ctx, url)
 			if err != nil {
 				return withCode(err, cnki.ExitCodeFor(err))

@@ -20,7 +20,10 @@ func newDetailCmd() *cobra.Command {
 			ctx, cancel := context.WithTimeout(cmd.Context(), globals.Timeout)
 			defer cancel()
 
-			client := cnki.NewClient(cnki.ClientOptions{UserAgent: globals.UserAgent})
+			client, err := newClient()
+			if err != nil {
+				return withCode(err, 4)
+			}
 			detail, err := client.Detail(ctx, url, withRefs)
 			if err != nil {
 				return withCode(err, cnki.ExitCodeFor(err))
