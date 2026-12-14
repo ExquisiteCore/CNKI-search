@@ -27,3 +27,10 @@ jobs:
 
       - name: Vet
         run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Race test
+        if: runner.os != 'Windows'
+        run: go test -race ./...
