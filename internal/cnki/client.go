@@ -139,7 +139,11 @@ func (c *Client) doText(req *http.Request) (string, error) {
 		return "", err
 	}
 	body := string(data)
-	if resp.StatusCode == http.StatusForbidden || strings.Contains(body, `"code":-403`) || looksLikeCaptcha(body) {
+	finalURL := req.URL.String()
+	if resp.Request != nil && resp.Request.URL != nil {
+		finalURL = resp.Request.URL.String()
+	}
+	if resp.StatusCode == http.StatusForbidden || hasForbiddenCode(body) || looksLikeCaptcha(finalURL, body) {
 		return "", ErrCaptcha
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -148,14 +152,69 @@ func (c *Client) doText(req *http.Request) (string, error) {
 	return body, nil
 }
 
-func looksLikeCaptcha(body string) bool {
+func looksLikeCaptcha(finalURL, body string) bool {
 	lower := strings.ToLower(body)
-	return strings.Contains(lower, "captcha") ||
-		strings.Contains(body, "验证码") ||
-		strings.Contains(body, "滑块验证") ||
-		strings.Contains(body, "安全验证") ||
-		strings.Contains(body, "拖动下方拼图") ||
-		strings.Contains(lower, "/verify/home")
+	urlLower := strings.ToLower(finalURL)
+	if strings.Contains(urlLower, "/verify/") || strings.Contains(urlLower, "/captcha") {
+		return true
+	}
+	if hasSuccessfulJSON(body) || hasNormalPageMarker(lower) {
+		return false
+	}
+	for _, marker := range []string{
+		"拖动下方拼图", "拖动滑块", "滑动验证", "请完成安全验证",
+		"完成安全验证", "请输入验证码", "请输入图形验证码", "人机验证",
+		"验证码校验", "安全验证中心", "slidercaptcha", "verify-container",
+	} {
+		if strings.Contains(lower, strings.ToLower(marker)) {
+			return true
+		}
+	}
+	return strings.Contains(lower, "/verify/home")
+}
+
+func hasNormalPageMarker(lowerBody string) bool {
+	for _, marker := range []string{
+		`id="briefbox"`, `id='briefbox'`, "result-table-list", `class="wx-tit`,
+		`class='wx-tit`, `id="chdivsummary"`, `id='chdivsummary'`,
+		`id="paramkcmslink"`, `id='paramkcmslink'`,
+	} {
+		if strings.Contains(lowerBody, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasSuccessfulJSON(body string) bool {
+	var payload map[string]any
+	decoder := json.NewDecoder(strings.NewReader(body))
+	decoder.UseNumber()
+	if decoder.Decode(&payload) != nil {
+		return false
+	}
+	if success, ok := payload["Success"].(bool); ok && success {
+		return true
+	}
+	switch code := payload["code"].(type) {
+	case json.Number:
+		return code == "0" || code == "1"
+	case string:
+		return code == "0" || code == "1"
+	}
+	return false
+}
+
+func hasForbiddenCode(body string) bool {
+	var payload map[string]any
+	decoder := json.NewDecoder(strings.NewReader(body))
+	decoder.UseNumber()
+	if decoder.Decode(&payload) == nil {
+		if code, ok := payload["code"].(json.Number); ok && code == "-403" {
+			return true
+		}
+	}
+	return strings.Contains(strings.ReplaceAll(body, " ", ""), `"code":-403`)
 }
 
 // Search is a convenience wrapper using a default HTTP client.

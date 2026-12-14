@@ -29,11 +29,36 @@ var fieldTitleMap = map[string]string{
 
 var typeCrossIDMap = map[string]string{
 	"journal":    "YSTT4HG0",
-	"master":     "LSTPFY1C",
-	"phd":        "LSTPFY1C",
+	"master":     "JQIRZIYA",
+	"phd":        "RMJLXHZ3",
 	"conference": "JUP3MUPD",
 	"newspaper":  "MPMFIG1A",
 	"yearbook":   "NLBO1Z6R",
+}
+
+var sourceCodeMap = map[string]string{
+	"core":  "P01",
+	"sci":   "P0201",
+	"ei":    "P0202",
+	"cssci": "P0209",
+	"cscd":  "P0210",
+	"wjci":  "P12",
+	"ami":   "P13",
+}
+
+var sourceTitleMap = map[string]string{
+	"core":  "北大核心",
+	"sci":   "SCI",
+	"ei":    "EI",
+	"cssci": "CSSCI",
+	"cscd":  "CSCD",
+	"wjci":  "WJCI",
+	"ami":   "AMI",
+}
+
+var dissertationClassMap = map[string]string{
+	"phd":    "RMJLXHZ3",
+	"master": "JQIRZIYA",
 }
 
 type sortSpec struct {
@@ -100,10 +125,44 @@ func buildQueryJSON(q model.Query, field, crossIDs string, searchFrom int) (stri
 		})
 	}
 
+	if len(q.Sources) > 0 {
+		items := make([]map[string]any, 0, len(q.Sources))
+		for _, source := range q.Sources {
+			code := sourceCodeMap[source]
+			if code == "" {
+				continue
+			}
+			items = append(items, map[string]any{
+				"Key": code, "Title": sourceTitleMap[source], "Logic": 1, "Field": "LYBSM", "Operator": "DEFAULT",
+				"Value": code, "Value2": "", "Name": "LYBSM", "ExtendType": 0,
+			})
+		}
+		qgroups = append(qgroups, map[string]any{
+			"Key": "SCDBGroup", "Title": "", "Logic": 0, "Items": []any{},
+			"ChildItems": []map[string]any{{
+				"Key": "LYBSM", "Title": "", "Logic": 0, "Items": items, "ChildItems": []any{},
+			}},
+		})
+	}
+
+	resource := "CROSSDB"
+	classID := defaultClassID
+	if len(q.Types) == 1 {
+		if dissertationClass := dissertationClassMap[q.Types[0]]; dissertationClass != "" {
+			resource = "DISSERTATION"
+			classID = dissertationClass
+			crossIDs = ""
+			searchFrom = 11
+		}
+	}
+	if len(q.Sources) > 0 && searchFrom == 1 {
+		searchFrom = 2
+	}
+
 	payload := map[string]any{
 		"Platform":   "",
-		"Resource":   "CROSSDB",
-		"Classid":    defaultClassID,
+		"Resource":   resource,
+		"Classid":    classID,
 		"Products":   "",
 		"QNode":      map[string]any{"QGroup": qgroups},
 		"ExScope":    1,

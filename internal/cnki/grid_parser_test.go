@@ -11,13 +11,18 @@ func TestParseGridHTMLReadsRowsAndPaginationTokens(t *testing.T) {
 <span class="countPageMark" data-pagenum="118"></span>
 <table><tbody>
 <tr>
-  <td class="seq">7</td>
+  <td class="seq"><input class="cbItem" value="encrypted-export-key">7</input></td>
   <td class="name"><a class="fz14" href="/kcms2/article/abstract?v=abc">测试题名</a></td>
   <td class="author"><a class="KnowledgeNetLink">张三</a><a class="KnowledgeNetLink">李四</a></td>
   <td class="source"><a>软件学报</a></td>
   <td class="date">2024-03</td>
   <td class="quote">12</td>
   <td class="download">34</td>
+  <td class="data">博士</td>
+  <td class="operat">
+    <a class="icon-collect" data-dbname="CJFQ" data-filename="RJXB202403001"><i></i></a>
+    <a class="icon-quote" title="引用" href="javascript:void(0)"><i></i></a>
+  </td>
 </tr>
 </tbody></table>`
 
@@ -35,5 +40,14 @@ func TestParseGridHTMLReadsRowsAndPaginationTokens(t *testing.T) {
 	}
 	if p.Year != 2024 || p.Cited != 12 || p.Downloads != 34 {
 		t.Fatalf("paper metrics = %#v", p)
+	}
+	if p.DBName != "CJFQ" || p.FileName != "RJXB202403001" {
+		t.Fatalf("paper export keys = dbname %q filename %q", p.DBName, p.FileName)
+	}
+	if p.DocType != "博士" {
+		t.Fatalf("paper document type = %q", p.DocType)
+	}
+	if p.ExportKey != "encrypted-export-key" {
+		t.Fatalf("paper export key = %q", p.ExportKey)
 	}
 }
