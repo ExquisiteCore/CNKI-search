@@ -54,10 +54,11 @@ cnki search "张钹" --field=author --size=15 --format=table
 | Field | `--field` | `topic`, `keyword`, `title`, `author`, `abstract`, `fulltext`, `doi` |
 | Year range | `--from`, `--to` | YYYY |
 | Type | `--type` | `journal`, `master`, `phd`, `conference`, `newspaper`, `yearbook`; repeatable |
-| Source filter | `--source` | Not supported in HTTP mode; do not use unless testing the explicit error |
+| Source filter | `--source` | `core`, `sci`, `ei`, `cssci`, `cscd`, `wjci`, `ami`; repeat the flag for multiple categories |
 | Sort | `--sort` | `relevance`, `date`, `cited`, `downloads` |
 | Count | `--size` | 1-500; use small values for exploratory searches |
 | Output | `--format` | `json`, `table`, `citation`, `markdown` |
+| Login session | `--cookie-file` / `--cookie` | Optional browser session import for official citation export; env: `CNKI_COOKIE_FILE`, `CNKI_COOKIE` |
 
 If the query is missing, ask one short clarification question. Otherwise use conservative defaults.
 
@@ -72,6 +73,7 @@ cnki refs "<paper url>" --format=json
 ```
 
 Detail pages may trigger CNKI security verification more often than search. If that happens, report the block and keep the search metadata/citation output rather than fabricating detail fields.
+The HTTP client uses CNKI's detail-page citation export fields when present and falls back to the citation API for references when the page does not include a static reference list.
 
 ## Output Guidance
 
@@ -88,7 +90,7 @@ For screening papers, use JSON or table and summarize:
 |---|---|---|---|---:|---:|
 ```
 
-For JSON processing, use fields from `.results[]`: `seq`, `title`, `url`, `authors`, `source`, `year`, `issue`, `cited`, `downloads`.
+For JSON processing, use fields from `.results[]`: `seq`, `title`, `url`, `authors`, `doc_type`, `source`, `year`, `issue`, `cited`, `downloads`.
 
 ## Errors
 
@@ -108,7 +110,7 @@ Never present partial or invented CNKI results when the command failed.
 
 - Run CNKI commands serially; avoid parallel live searches.
 - Keep requests focused; use `--size=10` to `--size=30` unless the user asks for more.
-- Do not implement or imply login, OAuth, CAJ/PDF saving, or full-text download.
+- Do not implement or imply password login, OAuth, CAJ/PDF saving, or full-text download. The CLI may import an already-authenticated browser cookie session with `--cookie-file` or `--cookie`.
 - Use `references/cnki.net.md` only when debugging CNKI HTTP behavior or anti-bot responses.
 
 ## Codex Handoff Pattern

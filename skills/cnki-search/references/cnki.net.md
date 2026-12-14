@@ -19,7 +19,13 @@ updated: 2026-04-29
 
 - **会话预热**：先访问 `www.cnki.net` / `kns.cnki.net`，再访问 `kns8s/defaultresult/index`
 - **搜索接口**：`https://kns.cnki.net/kns8s/brief/grid` 可 POST `QueryJson`、分页和排序参数
+- **分页大小**：`pageSize` / `RecordsCntPerPage` 使用 10、20 或 50；排序字段也应在第 1 页传入
+- **来源类别**：`QueryJson.QNode.QGroup` 中 `SCDBGroup` 的 `LYBSM` 项支持北大核心、SCI、EI、CSSCI、CSCD、WJCI 和 AMI
+- **学位论文**：单独检索博士或硕士论文时使用 `DISSERTATION` 资源及各自 `Classid`
 - **论文详情**：从检索结果中提取的链接直接打开，不要手动构造详情页 URL
+- **引用导出**：`POST /dm8/API/GetExport` 可用 `filename` 批量提交最多 20 个 ExportKey，并以 `displaymode=GBTREFER` 获取官方引用
+- **参考文献**：详情页提供 `paramkcmslink` 与 `apiHost` 时，可通过 `citation-api` 的 metrics 和 references 接口获取引用列表；references 的 `size` 不超过 10
+- **验证码检测**：搜索页和详情页可能包含登录弹窗中的验证码文案；优先识别验证 URL、403 和错误码，并排除包含正常内容容器的响应
 - **操作节奏**：避免短时间并发请求；必要时串行、延迟重试
 
 ## 已知陷阱

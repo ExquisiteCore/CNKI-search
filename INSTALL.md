@@ -103,9 +103,9 @@ cnki search "测试" --size=3 --format=citation
 
 关键词太严格、年份太窄、文献类型限制太多。建议放宽年份、把 `--field` 从 `title` 改为 `topic`，或去掉 `--type`。
 
-### 报错：`source filters are not supported by HTTP mode yet`
+### 来源筛选
 
-`--source=sci|ei|core|cssci|cscd` 属于旧浏览器 UI 路径下的来源筛选。HTTP 模式暂未启用该筛选，避免静默返回不符合条件的结果。
+`--source` 支持 `core`、`sci`、`ei`、`cssci`、`cscd`、`wjci` 和 `ami`，同一命令可重复指定多个类别。
 
 ### `go install` 失败：`unknown revision` 或 `module not found`
 
