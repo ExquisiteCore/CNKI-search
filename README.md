@@ -3,7 +3,7 @@
 `cnki` 是一个用于查找参考文献的 CNKI CLI。核心目标是快速检索论文、查看详情/参考文献，并直接导出 GB/T 7714 风格引用。
 
 - **`cnki` CLI**：Go 写的独立二进制，通过 HTTP 访问知网 `kns8s` 接口执行检索，支持 JSON 和直接引用格式输出，可被任何工具/脚本调用。
-- **Codex / Claude Code Skill**：`SKILL.md` 指引 agent 把自然语言翻译成 `cnki` 命令，自动化完成文献检索、解析、格式化、输出。
+- **通用 Agent Skill**：纯 Markdown `skills/cnki-search/SKILL.md`，不绑定特定厂商或平台 API，适用于所有支持本地 CLI 调用的 Agent（Antigravity / Codex / Claude Code / Cursor / OpenCode 等），自动将自然语言转为 `cnki` 命令并格式化输出。
 
 相比 v2 的无头浏览器实现，当前版本不再依赖本地 Chrome、浏览器自动化或持久化会话目录。
 
@@ -25,7 +25,7 @@
 
 ```
 ┌─────────────────┐   CLI args      ┌─────────────────────┐
-│ Codex / Claude  │ ───────────────▶│  cnki (Go binary)   │
+│   Any Agent     │ ───────────────▶│  cnki (Go binary)   │
 │  (SKILL.md)     │ ◀─── JSON ───── │  HTTP client        │
 └─────────────────┘                 └──────────┬──────────┘
                                                │ HTTPS
@@ -40,11 +40,9 @@
 详见 [INSTALL.md](INSTALL.md)。简单来说：
 
 ```bash
-# 1. 装 Skill/Plugin
-# Codex: 使用 .codex-plugin/plugin.json + skills/cnki-search/
-# Claude Code:
-/plugin marketplace add ExquisiteCore/cnki-search
-/plugin install cnki-search@cnki-search
+# 1. 装通用 Skill（推荐安装到用户目录的 ~/.agents/skills/，所有 Agent 共享）
+# 将仓库中的 skills/cnki-search/ 复制到 ~/.agents/skills/cnki-search/
+# （Windows: %USERPROFILE%\.agents\skills\cnki-search\）
 
 # 2. 装 CLI（任选一种）
 # A. 下载 Release：https://github.com/ExquisiteCore/cnki-search/releases
@@ -91,9 +89,9 @@ cnki detail "https://kns.cnki.net/kcms2/article/abstract?v=..." --with-refs --fo
 cnki search "张钹" --field=author --size=15
 ```
 
-### 作为 Codex / Claude Code Skill 用
+### 作为通用 Agent Skill 用
 
-装好之后在 Codex 或 Claude Code 里直接用自然语言触发：
+装好之后在任意支持 `~/.agents/skills/` 的 Agent 里直接用自然语言触发：
 
 ```
 帮我在知网上搜索"深度学习 图像识别"相关论文，2020年以后的，按被引排序
@@ -166,9 +164,9 @@ cnki-search/
 │   ├── cnki/                  #   HTTP client + 知网业务逻辑
 │   ├── model/                 #   数据结构
 │   └── render/                #   json/table/citation/markdown 渲染
-├── skills/cnki-search/        # Codex / Claude Code Skill 资源
-├── .codex-plugin/             # Codex 插件元数据
-├── .claude-plugin/            # Claude Code 插件元数据
+├── skills/cnki-search/        # 跨 Agent 通用的纯 Markdown Skill（SKILL.md + references）
+├── .codex-plugin/             # 可选：Codex 插件元数据
+├── .claude-plugin/            # 可选：Claude Code 插件元数据
 ├── .github/workflows/         # CI / Release
 ├── .goreleaser.yaml
 ├── go.mod / go.sum

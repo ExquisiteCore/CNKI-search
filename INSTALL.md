@@ -1,40 +1,42 @@
 # cnki-search 安装指南
 
-本仓库由两部分组成，**都需要装上才能在 Codex 或 Claude Code 里自然语言触发知网参考文献检索与引用导出**：
+本仓库由两部分组成，**都需要装上才能在任意支持本地 CLI 的 Agent 中用自然语言触发知网参考文献检索与引用导出**：
 
-1. **Codex / Claude Code Skill**：`.codex-plugin/plugin.json`、`.claude-plugin/plugin.json` + `skills/cnki-search/SKILL.md`，告诉 agent 怎么调用 CLI
-2. **`cnki` CLI 二进制**：Go 程序，通过 HTTP 访问知网 `kns8s` 接口，支持直接输出引用格式
+1. **通用 Agent Skill**：纯 Markdown `skills/cnki-search/SKILL.md`（不绑定 OpenAI/Codex 或 Claude 专用格式），告诉 Agent 如何调用 CLI
+2. **`cnki` CLI 二进制**：Go 程序，通过 HTTP 访问知网 `kns8s` 接口，免登录支持检索、详情/参考文献抓取及官方 GB/T 7714-2025 引用导出
 
 当前版本不需要本地 Chrome、浏览器自动化或持久化会话目录，也没有登录初始化步骤。
 
-## 一、安装 Skill / Plugin
+## 一、安装通用 Skill
 
-### Codex
+### 推荐方式：安装到用户目录 `~/.agents/skills/`（多 Agent 共享）
 
-Codex 适配文件在：
+本机存在多套 Agent 环境（Antigravity、Codex、Claude Code、Cursor 等）时，统一放到用户目录的 `.agents/skills/` 下即可共享，无需分别重复安装：
 
-```text
-.codex-plugin/plugin.json
-skills/cnki-search/SKILL.md
-skills/cnki-search/agents/openai.yaml
+```powershell
+# Windows PowerShell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.agents\skills" | Out-Null
+Copy-Item -Recurse -Force ".\skills\cnki-search" "$env:USERPROFILE\.agents\skills\cnki-search"
 ```
 
-将本仓库作为本地 Codex plugin/skill 加载后，Codex 可通过 `$cnki-search` 或相关自然语言请求触发。
+```bash
+# macOS / Linux
+mkdir -p ~/.agents/skills
+cp -R ./skills/cnki-search ~/.agents/skills/cnki-search
+```
 
-### Claude Code（兼容）
+也可以将 `skills/cnki-search/` 复制到单个项目的 `.agents/skills/cnki-search/` 下作为项目级 Skill。
 
-在 Claude Code 里执行：
+### 可选：Claude Code 插件市场安装
+
+如果只使用 Claude Code，也可通过插件市场加载：
 
 ```
 /plugin marketplace add ExquisiteCore/cnki-search
 /plugin install cnki-search@cnki-search
 ```
 
-装完后执行 `/reload-plugins` 或重启 Claude Code。
-
-### 本地开发 / 调试
-
-如果你在本地 clone 了仓库想实时改 `SKILL.md` 调试：
+装完后执行 `/reload-plugins` 或重启 Claude Code。本地调试可使用：
 
 ```bash
 claude --plugin-dir /path/to/cnki-search
@@ -84,8 +86,8 @@ go build -o cnki ./cmd/cnki    # Linux/macOS
 cnki search "测试" --size=3 --format=table
 cnki search "测试" --size=3 --format=citation
 
-# 2. 在 Codex 或 Claude Code 里说："帮我在知网上搜深度学习相关的论文 5 篇"
-#    agent 应该自动拼出 cnki 命令并把结果渲染成表格
+# 2. 在任意已加载该 Skill 的 Agent 里说："帮我在知网上搜深度学习相关的论文 5 篇"
+#    Agent 应该自动拼出 cnki 命令并把结果渲染成表格或引用列表
 ```
 
 ## 前置要求
@@ -117,9 +119,8 @@ go version
 
 如果低于 1.26，用方式 A（下载预编译二进制）绕过。
 
-### Skill/Plugin 装好了但 agent 不识别 skill
+### Skill 装好了但 Agent 不识别
 
-1. Codex：确认本仓库以 Codex plugin/skill 形式加载，且 `.codex-plugin/plugin.json` 指向 `./skills/`
-2. Claude Code：跑 `/reload-plugins` 或重启 Claude Code
-3. Claude Code：跑 `/plugin` 确认 `cnki-search` 在已启用列表里
-4. 确认仓库里 `skills/cnki-search/SKILL.md` 存在且 frontmatter 有 `description` 字段
+1. 确认 `~/.agents/skills/cnki-search/SKILL.md`（或项目内 `.agents/skills/cnki-search/SKILL.md`）存在且 YAML frontmatter 包含 `name` 与 `description` 字段
+2. 重启或新开会话让 Agent 重新扫描 Skill 目录
+3. 若使用 Claude Code 插件市场安装，可运行 `/reload-plugins` 和 `/plugin` 检查启用状态
