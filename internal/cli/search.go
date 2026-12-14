@@ -46,8 +46,13 @@ func newSearchCmd() *cobra.Command {
 			ctx, cancel := context.WithTimeout(cmd.Context(), globals.Timeout)
 			defer cancel()
 
-			client := cnki.NewClient(cnki.ClientOptions{UserAgent: globals.UserAgent})
-			result, err := client.Search(ctx, q)
+			client, err := newClient()
+			if err != nil {
+				return withCode(err, 4)
+			}
+			result, err := client.Search(ctx, q, cnki.SearchOptions{
+				EnrichCitations: strings.EqualFold(globals.Format, "citation"),
+			})
 			if err != nil {
 				return withCode(err, cnki.ExitCodeFor(err))
 			}
@@ -66,7 +71,7 @@ func newSearchCmd() *cobra.Command {
 	pf.IntVar(&f.from, "from", 0, "起始年份（含）")
 	pf.IntVar(&f.to, "to", 0, "截止年份（含）")
 	pf.StringSliceVar(&f.types, "type", nil, "文献类型：journal|master|phd|conference|newspaper|yearbook")
-	pf.StringSliceVar(&f.sources, "source", nil, "来源类型：HTTP 模式暂不支持（保留该 flag 以给出明确错误）")
+	pf.StringSliceVar(&f.sources, "source", nil, "来源类型：core|sci|ei|cssci|cscd|wjci|ami")
 	pf.StringVar(&f.sort, "sort", "relevance", "排序方式：relevance|date|cited|downloads")
 	pf.IntVar(&f.size, "size", 20, "需要的结果数量（自动翻页满足）")
 	return cmd
@@ -85,8 +90,30 @@ func validateSearch(q *model.Query) error {
 	if q.From != 0 && q.To != 0 && q.From > q.To {
 		return fmt.Errorf("--from (%d) cannot be greater than --to (%d)", q.From, q.To)
 	}
-	if len(q.Sources) > 0 {
-		return fmt.Errorf("--source is not supported by HTTP mode yet")
+	if !oneOf(q.Field, "topic", "keyword", "title", "author", "abstract", "fulltext", "doi") {
+		return fmt.Errorf("invalid --field %q", q.Field)
+	}
+	if !oneOf(q.Sort, "relevance", "date", "cited", "downloads") {
+		return fmt.Errorf("invalid --sort %q", q.Sort)
+	}
+	for _, value := range q.Types {
+		if !oneOf(value, "journal", "master", "phd", "conference", "newspaper", "yearbook") {
+			return fmt.Errorf("invalid --type %q", value)
+		}
+	}
+	for _, value := range q.Sources {
+		if !oneOf(value, "core", "sci", "ei", "cssci", "cscd", "wjci", "ami") {
+			return fmt.Errorf("invalid --source %q", value)
+		}
 	}
 	return nil
+}
+
+func oneOf(value string, allowed ...string) bool {
+	for _, item := range allowed {
+		if value == item {
+			return true
+		}
+	}
+	return false
 }
