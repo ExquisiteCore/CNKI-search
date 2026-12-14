@@ -3,7 +3,6 @@ package render
 import (
 	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/ExquisiteCore/cnki-search/internal/model"
 )
@@ -79,23 +78,26 @@ func renderSep(sb *strings.Builder, widths []int) {
 func displayWidth(s string) int {
 	w := 0
 	for _, r := range s {
-		if r >= 0x1100 && (r <= 0x115f ||
-			(r >= 0x2e80 && r <= 0x303e) ||
-			(r >= 0x3041 && r <= 0x33ff) ||
-			(r >= 0x3400 && r <= 0x4dbf) ||
-			(r >= 0x4e00 && r <= 0x9fff) ||
-			(r >= 0xa000 && r <= 0xa4cf) ||
-			(r >= 0xac00 && r <= 0xd7a3) ||
-			(r >= 0xf900 && r <= 0xfaff) ||
-			(r >= 0xfe30 && r <= 0xfe4f) ||
-			(r >= 0xff00 && r <= 0xff60) ||
-			(r >= 0xffe0 && r <= 0xffe6)) {
-			w += 2
-		} else {
-			w += 1
-		}
+		w += runeDisplayWidth(r)
 	}
 	return w
+}
+
+func runeDisplayWidth(r rune) int {
+	if r >= 0x1100 && (r <= 0x115f ||
+		(r >= 0x2e80 && r <= 0x303e) ||
+		(r >= 0x3041 && r <= 0x33ff) ||
+		(r >= 0x3400 && r <= 0x4dbf) ||
+		(r >= 0x4e00 && r <= 0x9fff) ||
+		(r >= 0xa000 && r <= 0xa4cf) ||
+		(r >= 0xac00 && r <= 0xd7a3) ||
+		(r >= 0xf900 && r <= 0xfaff) ||
+		(r >= 0xfe30 && r <= 0xfe4f) ||
+		(r >= 0xff00 && r <= 0xff60) ||
+		(r >= 0xffe0 && r <= 0xffe6)) {
+		return 2
+	}
+	return 1
 }
 
 func truncate(s string, max int) string {
@@ -105,10 +107,7 @@ func truncate(s string, max int) string {
 	w := 0
 	var b strings.Builder
 	for _, r := range s {
-		rw := 1
-		if utf8.RuneLen(r) > 1 {
-			rw = 2
-		}
+		rw := runeDisplayWidth(r)
 		if w+rw > max-1 {
 			b.WriteString("…")
 			break

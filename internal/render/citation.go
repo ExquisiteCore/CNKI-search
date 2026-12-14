@@ -21,6 +21,9 @@ func searchAsCitation(r *model.SearchResult) string {
 }
 
 func formatCitation(p model.Paper) string {
+	if p.Citation != "" {
+		return p.Citation
+	}
 	authors := joinAuthors(p.Authors)
 	title := p.Title
 	source := p.Source
@@ -33,9 +36,42 @@ func formatCitation(p model.Paper) string {
 	if authors != "" {
 		parts = append(parts, authors+".")
 	}
+	marker := documentMarker(p.DocType)
 	if title != "" {
-		parts = append(parts, title+"[J].")
+		parts = append(parts, title+"["+marker+"].")
 	}
+	if source != "" || year != "" || (marker == "J" && hasFullJournalFields(p)) {
+		if marker == "J" && hasFullJournalFields(p) {
+			authorPrefix := ""
+			if authors != "" {
+				authorPrefix = authors + "."
+			}
+			return fmt.Sprintf("[%d]%s%s[J].%s", p.Seq, authorPrefix, title, fullJournalTail(source, year, p.Volume, p.Issue, p.Pages, p.DOI))
+		}
+		parts = append(parts, fallbackJournalTail(source, year, p.Issue))
+	}
+	return fmt.Sprintf("[%d] %s", p.Seq, strings.Join(parts, " "))
+}
+
+func documentMarker(docType string) string {
+	lower := strings.ToLower(docType)
+	switch {
+	case strings.Contains(docType, "博士"), strings.Contains(docType, "硕士"), strings.Contains(docType, "学位"), strings.Contains(lower, "dissertation"), strings.Contains(lower, "thesis"):
+		return "D"
+	case strings.Contains(docType, "会议"), strings.Contains(lower, "conference"):
+		return "C"
+	case strings.Contains(docType, "报纸"), strings.Contains(lower, "newspaper"):
+		return "N"
+	default:
+		return "J"
+	}
+}
+
+func hasFullJournalFields(p model.Paper) bool {
+	return p.Volume != "" || p.Pages != "" || p.DOI != ""
+}
+
+func fallbackJournalTail(source, year, issue string) string {
 	tail := []string{}
 	if source != "" {
 		tail = append(tail, source)
@@ -43,13 +79,50 @@ func formatCitation(p model.Paper) string {
 	if year != "" {
 		tail = append(tail, year)
 	}
-	if p.Issue != "" && p.Issue != year {
-		tail = append(tail, p.Issue)
+	if issue != "" && issue != year {
+		tail = append(tail, issue)
 	}
-	if len(tail) > 0 {
-		parts = append(parts, strings.Join(tail, ", ")+".")
+	if len(tail) == 0 {
+		return ""
 	}
-	return fmt.Sprintf("[%d] %s", p.Seq, strings.Join(parts, " "))
+	return strings.Join(tail, ", ") + "."
+}
+
+func fullJournalTail(source, year, volume, issue, pages, doi string) string {
+	var b strings.Builder
+	b.WriteString(source)
+	if year != "" {
+		if b.Len() > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(year)
+	}
+	if volume != "" || issue != "" {
+		if b.Len() > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(volume)
+		if issue != "" {
+			b.WriteString("(")
+			b.WriteString(issue)
+			b.WriteString(")")
+		}
+	}
+	if pages != "" {
+		b.WriteString(":")
+		b.WriteString(pages)
+	}
+	if doi != "" {
+		if b.Len() > 0 {
+			b.WriteString(".")
+		}
+		b.WriteString("DOI:")
+		b.WriteString(doi)
+	}
+	if b.Len() > 0 {
+		b.WriteString(".")
+	}
+	return b.String()
 }
 
 // joinAuthors renders up to 3 authors joined by ", "; if more, appends "等".
@@ -67,12 +140,16 @@ func joinAuthors(as []string) string {
 // detailAsCitation formats a single Detail the same way as a row.
 func detailAsCitation(d *model.Detail) string {
 	p := model.Paper{
-		Seq:     1,
-		Title:   d.Title,
-		Authors: d.Authors,
-		Source:  d.Source,
-		Year:    d.Year,
-		Issue:   d.Issue,
+		Seq:      1,
+		Title:    d.Title,
+		Authors:  d.Authors,
+		Source:   d.Source,
+		Year:     d.Year,
+		Issue:    d.Issue,
+		Volume:   d.Volume,
+		Pages:    d.Pages,
+		DOI:      d.DOI,
+		Citation: d.Citation,
 	}
 	return formatCitation(p)
 }

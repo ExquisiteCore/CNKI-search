@@ -40,7 +40,19 @@ func detailAsMarkdown(d *model.Detail) string {
 	}
 	if d.Source != "" {
 		line := d.Source
-		if d.Issue != "" {
+		if d.Year > 0 && (d.Volume != "" || d.Pages != "" || (d.Issue != "" && !strings.Contains(d.Issue, fmt.Sprintf("%d", d.Year)))) {
+			meta := fmt.Sprintf("%d", d.Year)
+			if d.Volume != "" || d.Issue != "" {
+				meta += ", " + d.Volume
+				if d.Issue != "" {
+					meta += "(" + d.Issue + ")"
+				}
+			}
+			if d.Pages != "" {
+				meta += ": " + d.Pages
+			}
+			line += "  " + meta
+		} else if d.Issue != "" {
 			line += "  " + d.Issue
 		}
 		fmt.Fprintf(&sb, "- **来源**：%s\n", line)
